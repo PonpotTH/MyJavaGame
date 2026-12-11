@@ -42,6 +42,7 @@ public class SaveLoad {
 		props.setProperty("worldY", String.valueOf(gp.player.worldY));
 		props.setProperty("direction", gp.player.direction != null ? gp.player.direction : "right");
 		props.setProperty("unlimitedEnergy", String.valueOf(gp.player.unlimitedEnergy));
+		props.setProperty("currentForm", String.valueOf(gp.player.currentForm));
 
 		// Inventory
 		props.setProperty("invCount", String.valueOf(gp.player.inventory.size()));
@@ -101,6 +102,7 @@ public class SaveLoad {
 		gp.player.worldY = parseInt(props, "worldY", gp.player.worldY);
 		gp.player.direction = props.getProperty("direction", "right");
 		gp.player.unlimitedEnergy = Boolean.parseBoolean(props.getProperty("unlimitedEnergy", "true"));
+		gp.player.currentForm = parseInt(props, "currentForm", 0);
 
 		// Restore inventory
 		int invCount = parseInt(props, "invCount", 0);
@@ -126,6 +128,7 @@ public class SaveLoad {
 		}
 
 		gp.player.refreshCombatStats();
+		gp.player.applyFormStats();
 		gp.player.setDialogue();
 		gp.gameState = gp.playState;
 		return true;

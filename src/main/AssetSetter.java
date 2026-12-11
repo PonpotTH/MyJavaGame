@@ -4,6 +4,7 @@ import entity.NPC_OldMan;
 import monster.BOSS_Beast_Eye;
 import monster.MON_Dark;
 import monster.MON_GreenSlime;
+import monster.MON_InfernoGolem;
 import object.OBJ_Coin;
 import object.OBJ_Door;
 import object.OBJ_FireBall;
@@ -134,6 +135,16 @@ public class AssetSetter {
 		gp.monster[map][i] = new MON_GreenSlime(gp);
 		gp.monster[map][i].worldX = gp.tileSize * 25;
 		gp.monster[map][i].worldY = gp.tileSize * 8;
+		i++;
+		
+		// NEW MONSTER: INFERNO GOLEM
+		gp.monster[map][i] = new MON_InfernoGolem(gp);
+		gp.monster[map][i].worldX = gp.tileSize * 12;
+		gp.monster[map][i].worldY = gp.tileSize * 24;
+		i++;
+		gp.monster[map][i] = new MON_InfernoGolem(gp);
+		gp.monster[map][i].worldX = gp.tileSize * 34;
+		gp.monster[map][i].worldY = gp.tileSize * 22;
 		i++;
 
 	}

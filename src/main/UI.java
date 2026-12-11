@@ -217,14 +217,18 @@ public class UI {
 			x += 35;
 		}
 		
-		// TOP-RIGHT STATUS HUD (LEVEL, COIN, UNLIMITED ENERGY BUFF)
-		int hudWidth = gp.tileSize * 5;
-		int hudHeight = gp.player.unlimitedEnergy ? 96 : 62;
-		int hudX = gp.screenWidth - hudWidth - 16;
+		// TOP-RIGHT STATUS HUD (LEVEL, COIN, FORM, UNLIMITED ENERGY BUFF)
+		int hudWidth = gp.tileSize * 5 + 16;
+		int hudHeight = gp.player.unlimitedEnergy ? 128 : 94;
+		int hudX = gp.screenWidth - hudWidth - 14;
 		int hudY = 14;
 		g2.setColor(new Color(15, 20, 32, 195));
 		g2.fillRoundRect(hudX, hudY, hudWidth, hudHeight, 16, 16);
-		g2.setColor(gp.player.unlimitedEnergy ? new Color(80, 220, 255) : new Color(180, 180, 200));
+		Color borderCol = gp.player.currentForm == 3 ? new Color(255, 190, 40)
+				: gp.player.currentForm == 1 ? new Color(235, 70, 85)
+				: gp.player.currentForm == 2 ? new Color(100, 210, 255)
+				: (gp.player.unlimitedEnergy ? new Color(80, 220, 255) : new Color(180, 180, 200));
+		g2.setColor(borderCol);
 		g2.setStroke(new BasicStroke(2));
 		g2.drawRoundRect(hudX, hudY, hudWidth, hudHeight, 16, 16);
 		
@@ -232,29 +236,34 @@ public class UI {
 		g2.setColor(Color.white);
 		g2.drawString("LV " + gp.player.level, hudX + 16, hudY + 30);
 		g2.setColor(new Color(255, 215, 90));
-		g2.drawString("COIN " + gp.player.coin, hudX + 108, hudY + 30);
+		g2.drawString("COIN " + gp.player.coin, hudX + 114, hudY + 30);
+		
+		// ACTIVE FORM BADGE
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 22F));
+		g2.setColor(borderCol);
+		g2.drawString("FORM: " + gp.player.getFormName(), hudX + 16, hudY + 60);
 		
 		if(gp.player.unlimitedEnergy) {
 			g2.setColor(new Color(25, 95, 130, 220));
-			g2.fillRoundRect(hudX + 12, hudY + 46, hudWidth - 24, 34, 12, 12);
+			g2.fillRoundRect(hudX + 12, hudY + 76, hudWidth - 24, 34, 12, 12);
 			g2.setColor(new Color(120, 240, 255));
 			g2.setStroke(new BasicStroke(1.5f));
-			g2.drawRoundRect(hudX + 12, hudY + 46, hudWidth - 24, 34, 12, 12);
+			g2.drawRoundRect(hudX + 12, hudY + 76, hudWidth - 24, 34, 12, 12);
 			g2.setFont(maruMonica.deriveFont(Font.BOLD, 22F));
 			g2.setColor(new Color(190, 252, 255));
-			g2.drawString("INF ENERGY : ON", hudX + 36, hudY + 70);
+			g2.drawString("INF ENERGY : ON", hudX + 42, hudY + 100);
 		}
 		
 		// BOTTOM-RIGHT QUICK KEY HINTS
 		if(gp.gameState == gp.playState) {
-			String hint = "[F5] Save   [U] Inf Energy   [P] Pause   [C] Bag";
-			g2.setFont(maruMonica.deriveFont(Font.PLAIN, 20F));
+			String hint = "[1]Wolf  [2]Bird  [3]Saiyan  [0]Human  |  [F5]Save  [U]Inf  [P]Pause";
+			g2.setFont(maruMonica.deriveFont(Font.PLAIN, 19F));
 			int hintW = (int)g2.getFontMetrics().getStringBounds(hint, g2).getWidth() + 24;
 			int hintX = gp.screenWidth - hintW - 14;
 			int hintY = gp.screenHeight - 36;
-			g2.setColor(new Color(0, 0, 0, 155));
+			g2.setColor(new Color(0, 0, 0, 165));
 			g2.fillRoundRect(hintX, hintY, hintW, 28, 10, 10);
-			g2.setColor(new Color(220, 225, 235));
+			g2.setColor(new Color(225, 230, 240));
 			g2.drawString(hint, hintX + 12, hintY + 20);
 		}
 	}

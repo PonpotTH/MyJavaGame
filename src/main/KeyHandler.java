@@ -170,26 +170,32 @@ public class KeyHandler implements KeyListener{
 		if(code == KeyEvent.VK_R) {
 			gp.tileM.loadMap("/maps/Dungeon.txt", 0);
 		}
+		// TRANSFORMATIONS (0=Human, 1=Werewolf, 2=Bird, 3=Flame Saiyan)
+		if(code == KeyEvent.VK_0) {
+			gp.player.transformTo(0);
+		}
 		if(code == KeyEvent.VK_1) {
-			gp.aSetter.setMonster();
+			gp.player.transformTo(1);
 		}
 		if(code == KeyEvent.VK_2) {
-			gp.aSetter.setNPC();
+			gp.player.transformTo(2);
 		}
 		if(code == KeyEvent.VK_3) {
-			gp.aSetter.setObject();
+			gp.player.transformTo(3);
 		}
 		if(code == KeyEvent.VK_F3) {
 			checkDrawTime = !checkDrawTime;
 		}
 		if(code == KeyEvent.VK_SPACE) {
 			
-			if(gp.player.jump_Amount > 0) {
+			if(gp.player.currentForm == 2 || gp.player.jump_Amount > 0) {
 				jumpPressed = true;
 				gp.player.onGround = false;
-				gp.player.jump_speed = gp.player.jump_speedDefault ;
+				gp.player.jump_speed = gp.player.currentForm == 2 ? -14 : gp.player.jump_speedDefault ;
 				gp.player.isJumping = true;
-				gp.player.jump_Amount--;
+				if(gp.player.currentForm != 2) {
+					gp.player.jump_Amount--;
+				}
 				gp.player.doing = "jumping";
 			}
 		}
