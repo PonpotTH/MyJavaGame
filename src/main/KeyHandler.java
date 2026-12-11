@@ -30,12 +30,12 @@ public class KeyHandler implements KeyListener{
 		
 		int code = e.getKeyCode();
 		
-		// TITILE STATE
+		// TITLE STATE
 		if(gp.gameState == gp.titleState) {
 			titleState(code);
 		}
 		// PLAY STATE
-		if(gp.gameState == gp.playState) {
+		else if(gp.gameState == gp.playState) {
 			playState(code);
 		}
 		// PAUSE STATE
@@ -57,46 +57,57 @@ public class KeyHandler implements KeyListener{
 	}
 	public void titleState(int code) {
 		
-		if(code == KeyEvent.VK_W) {
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
 			if(gp.ui.commandNum > 0) {
 				gp.playSE(1);
 				gp.ui.commandNum-- ;
 			}
 		}
-		if(code == KeyEvent.VK_S) {
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
 			if(gp.ui.commandNum < 2) {
 				gp.playSE(1);
 				gp.ui.commandNum++ ;
 			}
 		}	
-		if(code == KeyEvent.VK_ENTER) {
-			switch(gp.ui.commandNum) {
-			// NEXT PLAY STATE
-			case 0 : 
+		if(code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
+			executeTitleCommand();
+		}
+	}
+	public void executeTitleCommand() {
+		switch(gp.ui.commandNum) {
+		// NEW GAME
+		case 0 : 
+			gp.playSE(1);
 			gp.restart();		
-			gp.gameState = gp.titleState;
 			gp.player.startDialogue(gp.player, 1);
 			break;
-			// NEXT LOAD STATE
-			case 1 : break;
-			// NEXT QUIT THE GAME
-			case 2 : System.exit(0); break;
+		// LOAD GAME
+		case 1 :
+			if(gp.saveLoad.load()) {
+				gp.playSE(1);
+				gp.ui.addMessage("Game Loaded!");
+			} else {
+				gp.playSE(1);
+				gp.ui.titleNotice = "No save file found yet!";
+				gp.ui.titleNoticeCounter = 120;
 			}
+			break;
+		// QUIT THE GAME
+		case 2 : System.exit(0); break;
 		}
-		
 	}
 	public void playState(int code) {
 		
-		if(code == KeyEvent.VK_W) {
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
 			upPressed = true;
 		}
-		if(code == KeyEvent.VK_S) {
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
 			downPressed = true;
 		}
-		if(code == KeyEvent.VK_A) {
+		if(code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) {
 			leftPressed = true;
 		}		
-		if(code == KeyEvent.VK_D) {
+		if(code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) {
 			rightPressed = true;
 		}
 		if(code == KeyEvent.VK_C) {
@@ -104,6 +115,26 @@ public class KeyHandler implements KeyListener{
 		}
 		if(code == KeyEvent.VK_F) {
 			shotKeyPressed = true;
+		}
+		// QUICK SAVE
+		if(code == KeyEvent.VK_F5) {
+			if(gp.saveLoad.save()) {
+				gp.playSE(1);
+				gp.ui.addMessage("Game Saved!");
+			} else {
+				gp.ui.addMessage("Save Failed!");
+			}
+		}
+		// TOGGLE UNLIMITED ENERGY BUFF
+		if(code == KeyEvent.VK_U) {
+			gp.player.unlimitedEnergy = !gp.player.unlimitedEnergy;
+			if(gp.player.unlimitedEnergy) {
+				gp.player.mana = gp.player.maxMana;
+				gp.ui.addMessage("Unlimited Energy: ON");
+			} else {
+				gp.ui.addMessage("Unlimited Energy: OFF");
+			}
+			gp.playSE(1);
 		}
 		// ATTACK
 		if(code == KeyEvent.VK_Q) {
@@ -132,10 +163,9 @@ public class KeyHandler implements KeyListener{
 			shiftPressed = true;
 			gp.player.canDash = true;
 		}
-		if(code == KeyEvent.VK_P) {
-			if(gp.gameState == gp.playState) {
-				gp.gameState = gp.pauseState;
-			}
+		if(code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
+			gp.ui.pauseCommandNum = 0;
+			gp.gameState = gp.pauseState;
 		}
 		if(code == KeyEvent.VK_R) {
 			gp.tileM.loadMap("/maps/Dungeon.txt", 0);
@@ -150,12 +180,7 @@ public class KeyHandler implements KeyListener{
 			gp.aSetter.setObject();
 		}
 		if(code == KeyEvent.VK_F3) {
-			if(checkDrawTime == false) {
-				checkDrawTime = true;
-			}
-			else if(checkDrawTime = true) {
-				checkDrawTime = false;
-			}
+			checkDrawTime = !checkDrawTime;
 		}
 		if(code == KeyEvent.VK_SPACE) {
 			
@@ -172,76 +197,124 @@ public class KeyHandler implements KeyListener{
 	}
 	public void pauseState(int code) {
 		
-		if(code == KeyEvent.VK_P) {
+		if(code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
 			gp.gameState = gp.playState;
-		}	
+		}
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
+			if(gp.ui.pauseCommandNum > 0) {
+				gp.playSE(1);
+				gp.ui.pauseCommandNum--;
+			}
+		}
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
+			if(gp.ui.pauseCommandNum < 3) {
+				gp.playSE(1);
+				gp.ui.pauseCommandNum++;
+			}
+		}
+		if(code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
+			executePauseCommand();
+		}
+	}
+	public void executePauseCommand() {
+		switch(gp.ui.pauseCommandNum) {
+		case 0: // RESUME
+			gp.playSE(1);
+			gp.gameState = gp.playState;
+			break;
+		case 1: // SAVE GAME
+			gp.playSE(1);
+			if(gp.saveLoad.save()) {
+				gp.ui.pauseNotice = "Game Saved!";
+				gp.ui.pauseNoticeCounter = 90;
+				gp.ui.addMessage("Game Saved!");
+			} else {
+				gp.ui.pauseNotice = "Save Failed!";
+				gp.ui.pauseNoticeCounter = 90;
+			}
+			break;
+		case 2: // TOGGLE UNLIMITED ENERGY
+			gp.playSE(1);
+			gp.player.unlimitedEnergy = !gp.player.unlimitedEnergy;
+			if(gp.player.unlimitedEnergy) {
+				gp.player.mana = gp.player.maxMana;
+			}
+			break;
+		case 3: // QUIT TO TITLE
+			gp.playSE(1);
+			gp.ui.commandNum = 0;
+			gp.gameState = gp.titleState;
+			break;
+		}
 	}
 	public void dialogueState(int code) {
 		
-		if(code == KeyEvent.VK_ENTER) {
+		if(code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
 			enterPressed = true ;
-			//gp.gameState = gp.playState;
 		}
 	}
 	public void characterState(int code) {
-		if(code == KeyEvent.VK_C) {
+		if(code == KeyEvent.VK_C || code == KeyEvent.VK_ESCAPE) {
 			gp.gameState = gp.playState;
 		}
-		if(code == KeyEvent.VK_W) {
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
 			if(gp.ui.slotRow != 0) {
 				gp.playSE(1);
 				gp.ui.slotRow--;
 			}
 		}
-		if(code == KeyEvent.VK_A) {
+		if(code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) {
 			if(gp.ui.slotCol != 0) {
 				gp.playSE(1);
 				gp.ui.slotCol--;
 			}
 		}
-		if(code == KeyEvent.VK_S) {
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
 			if(gp.ui.slotRow != 3) {
 				gp.playSE(1);
 				gp.ui.slotRow++;
 			}
 		}
-		if(code == KeyEvent.VK_D) {
+		if(code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) {
 			if(gp.ui.slotCol != 4) {
 				gp.playSE(1);
 				gp.ui.slotCol++;
 			}
 		}
-		if(code == KeyEvent.VK_ENTER) {
+		if(code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
 			gp.player.selectItem();
 		}
 	}
 	public void gameOverState(int code) {
 		
-		if(code == KeyEvent.VK_W) {
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
 			gp.playSE(1);
 			gp.ui.commandNum--;
 			if(gp.ui.commandNum < 0) {
 				gp.ui.commandNum = 1;
 			}
 		}
-		if(code == KeyEvent.VK_S) {
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
 			gp.playSE(1);
 			gp.ui.commandNum++;
 			if(gp.ui.commandNum > 1) {
 				gp.ui.commandNum = 0;
 			}
 		}
-		if(code == KeyEvent.VK_ENTER) {
-			switch(gp.ui.commandNum) {
-			case 0 :
-				gp.gameState = gp.playState;
-				gp.retry();
-				break;
-			case 1 : 
-				gp.gameState = gp.titleState;
-				gp.restart();
-				break;
-			}
+		if(code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
+			executeGameOverCommand();
+		}
+	}
+	public void executeGameOverCommand() {
+		switch(gp.ui.commandNum) {
+		case 0 :
+			gp.gameState = gp.playState;
+			gp.retry();
+			break;
+		case 1 : 
+			gp.gameState = gp.titleState;
+			gp.restart();
+			break;
 		}
 	}
 	
@@ -250,16 +323,16 @@ public class KeyHandler implements KeyListener{
 		
 		int code = e.getKeyCode();
 		
-		if(code == KeyEvent.VK_W) {
+		if(code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
 			upPressed = false;
 		}
-		if(code == KeyEvent.VK_S) {
+		if(code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
 			downPressed = false;
 		}
-		if(code == KeyEvent.VK_A) {
+		if(code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) {
 			leftPressed = false;
 		}		
-		if(code == KeyEvent.VK_D) {
+		if(code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) {
 			rightPressed = false;
 		}
 		if(code == KeyEvent.VK_SPACE) {

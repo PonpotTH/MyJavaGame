@@ -26,6 +26,7 @@ public class Player extends Entity{
 	public final int screenX;
 	public final int screenY;
 	public int autoATK = 1;
+	public boolean unlimitedEnergy = true;
 	public ArrayList<Entity> inventory = new ArrayList<>();
 	public final int maxInventorySize = 20;
 	
@@ -149,6 +150,10 @@ public class Player extends Entity{
 		inventory.add(currentShield);
 		inventory.add(currentWeapon);
 		inventory.add(new OBJ_Potion_Red(gp));
+	}
+	public void refreshCombatStats() {
+		attack = getAttack();
+		defense = getDefense();
 	}
 	private int getDefense() {
 		return defense = dexterity * currentShield.defenseValue;
@@ -328,14 +333,22 @@ public class Player extends Entity{
 			}
 		}
 		
+		// UNLIMITED ENERGY BUFF
+		if(unlimitedEnergy == true) {
+			mana = maxMana;
+		}
+		
 		// SHOTKEY
+		int requiredCooldown = unlimitedEnergy ? 15 : 30;
 		if(gp.keyH.shotKeyPressed == true && projectile.alive == false 
-				&& shotAvailableCounter == 30 && projectile.haveResource(this) == true) {
+				&& shotAvailableCounter >= requiredCooldown && (unlimitedEnergy || projectile.haveResource(this) == true)) {
 						
 			projectile.set(worldX, worldY - 10, direction, true, this);
 			
-			// ลบ มานาลง ตามค่าที่ใช้
-			projectile.subtractResource(this);
+			// ลบ มานาลง ตามค่าที่ใช้ (ยกเว้นตอนเปิดบัฟ Energy ไม่จำกัด)
+			if(!unlimitedEnergy) {
+				projectile.subtractResource(this);
+			}
 			
 			for(int i = 0 ;  i < gp.projectile[1].length; i++) {
 				if(gp.projectile[gp.currentMap][i] == null) {

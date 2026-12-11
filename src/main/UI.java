@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +26,14 @@ public class UI {
 	public boolean messageOn = false;
 	public String currentDialogue = "";
 	public int commandNum = 0 ;
+	public int pauseCommandNum = 0;
+	public String titleNotice = "";
+	public int titleNoticeCounter = 0;
+	public String pauseNotice = "";
+	public int pauseNoticeCounter = 0;
+	private Rectangle[] titleButtons = new Rectangle[3];
+	private Rectangle[] pauseButtons = new Rectangle[4];
+	private Rectangle[] gameOverButtons = new Rectangle[2];
 	ArrayList<String> message = new ArrayList<String>();
 	ArrayList<Integer> messageCounter = new ArrayList<Integer>();
 	public int slotCol = 0 ;
@@ -62,6 +71,59 @@ public class UI {
 		message.add(text);
 		messageCounter.add(0);
 		messageOn = true;
+	}
+	public void handleMouseMove(int mx, int my) {
+		if(gp.gameState == gp.titleState) {
+			for(int i = 0; i < titleButtons.length; i++) {
+				if(titleButtons[i] != null && titleButtons[i].contains(mx, my)) {
+					commandNum = i;
+					break;
+				}
+			}
+		} else if(gp.gameState == gp.pauseState) {
+			for(int i = 0; i < pauseButtons.length; i++) {
+				if(pauseButtons[i] != null && pauseButtons[i].contains(mx, my)) {
+					pauseCommandNum = i;
+					break;
+				}
+			}
+		} else if(gp.gameState == gp.gameOverState) {
+			for(int i = 0; i < gameOverButtons.length; i++) {
+				if(gameOverButtons[i] != null && gameOverButtons[i].contains(mx, my)) {
+					commandNum = i;
+					break;
+				}
+			}
+		}
+	}
+	public void handleMouseClick(int mx, int my) {
+		if(gp.gameState == gp.titleState) {
+			for(int i = 0; i < titleButtons.length; i++) {
+				if(titleButtons[i] != null && titleButtons[i].contains(mx, my)) {
+					commandNum = i;
+					gp.keyH.executeTitleCommand();
+					break;
+				}
+			}
+		} else if(gp.gameState == gp.pauseState) {
+			for(int i = 0; i < pauseButtons.length; i++) {
+				if(pauseButtons[i] != null && pauseButtons[i].contains(mx, my)) {
+					pauseCommandNum = i;
+					gp.keyH.executePauseCommand();
+					break;
+				}
+			}
+		} else if(gp.gameState == gp.gameOverState) {
+			for(int i = 0; i < gameOverButtons.length; i++) {
+				if(gameOverButtons[i] != null && gameOverButtons[i].contains(mx, my)) {
+					commandNum = i;
+					gp.keyH.executeGameOverCommand();
+					break;
+				}
+			}
+		} else if(gp.gameState == gp.dialogueState || gp.gameState == gp.cutsceneState || gp.gameState == gp.endingState) {
+			gp.keyH.enterPressed = true;
+		}
 	}
 	public void draw(Graphics2D g2) {
 		
@@ -154,67 +216,199 @@ public class UI {
 			i++;
 			x += 35;
 		}
+		
+		// TOP-RIGHT STATUS HUD (LEVEL, COIN, UNLIMITED ENERGY BUFF)
+		int hudWidth = gp.tileSize * 5;
+		int hudHeight = gp.player.unlimitedEnergy ? 96 : 62;
+		int hudX = gp.screenWidth - hudWidth - 16;
+		int hudY = 14;
+		g2.setColor(new Color(15, 20, 32, 195));
+		g2.fillRoundRect(hudX, hudY, hudWidth, hudHeight, 16, 16);
+		g2.setColor(gp.player.unlimitedEnergy ? new Color(80, 220, 255) : new Color(180, 180, 200));
+		g2.setStroke(new BasicStroke(2));
+		g2.drawRoundRect(hudX, hudY, hudWidth, hudHeight, 16, 16);
+		
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 26F));
+		g2.setColor(Color.white);
+		g2.drawString("LV " + gp.player.level, hudX + 16, hudY + 30);
+		g2.setColor(new Color(255, 215, 90));
+		g2.drawString("COIN " + gp.player.coin, hudX + 108, hudY + 30);
+		
+		if(gp.player.unlimitedEnergy) {
+			g2.setColor(new Color(25, 95, 130, 220));
+			g2.fillRoundRect(hudX + 12, hudY + 46, hudWidth - 24, 34, 12, 12);
+			g2.setColor(new Color(120, 240, 255));
+			g2.setStroke(new BasicStroke(1.5f));
+			g2.drawRoundRect(hudX + 12, hudY + 46, hudWidth - 24, 34, 12, 12);
+			g2.setFont(maruMonica.deriveFont(Font.BOLD, 22F));
+			g2.setColor(new Color(190, 252, 255));
+			g2.drawString("INF ENERGY : ON", hudX + 36, hudY + 70);
+		}
+		
+		// BOTTOM-RIGHT QUICK KEY HINTS
+		if(gp.gameState == gp.playState) {
+			String hint = "[F5] Save   [U] Inf Energy   [P] Pause   [C] Bag";
+			g2.setFont(maruMonica.deriveFont(Font.PLAIN, 20F));
+			int hintW = (int)g2.getFontMetrics().getStringBounds(hint, g2).getWidth() + 24;
+			int hintX = gp.screenWidth - hintW - 14;
+			int hintY = gp.screenHeight - 36;
+			g2.setColor(new Color(0, 0, 0, 155));
+			g2.fillRoundRect(hintX, hintY, hintW, 28, 10, 10);
+			g2.setColor(new Color(220, 225, 235));
+			g2.drawString(hint, hintX + 12, hintY + 20);
+		}
 	}
 	public void drawTitleScreen() {
 		
+		// LAYERED BACKGROUND
+		if(gp.background != null) {
+			g2.drawImage(gp.background, 0, 0, gp.screenWidth, gp.screenHeight, null);
+		}
+		g2.setColor(new Color(10, 12, 24, 185));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+		
 		// TITLE NAME
-		g2.setFont(g2.getFont().deriveFont(Font.BOLD,81.3579597183001F));
-		String text = "Legend of the Last Hero Game";
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 68F));
+		String text = "Legend of the Last Hero";
 		int x = getXforCenterText(text);
-		int y = gp.tileSize*3;
+		int y = gp.tileSize * 2 + 10;
 		
 		// SHADOW
-		g2.setColor(Color.gray);
-		g2.drawString(text, x+5, y+5);
+		g2.setColor(new Color(20, 20, 35));
+		g2.drawString(text, x + 5, y + 5);
 		
 		// MAIN COLOR
-		g2.setColor(Color.white);
+		g2.setColor(new Color(255, 225, 130));
 		g2.drawString(text, x, y);
 		
 		// DRAW CHARACTER
-		x = gp.screenHeight/2 + (gp.tileSize*4)/2 ;
-		y = gp.tileSize*3 ;
-		g2.drawImage(gp.player.IdleRight[0], x, y, gp.tileSize*4, gp.tileSize*4,null);
+		int charSize = gp.tileSize * 3;
+		int charX = gp.screenWidth / 2 - charSize / 2;
+		int charY = gp.tileSize * 2 + 24;
+		g2.drawImage(gp.player.IdleRight[0], charX, charY, charSize, charSize, null);
 		
-		// MENU
-		g2.setFont(g2.getFont().deriveFont(Font.BOLD,48F));
-		g2.setColor(Color.white);
-		text = "CONTINUE";
-		x = getXforCenterText(text);
-		y += gp.tileSize*6;
-		g2.drawString(text, x, y);
-		if(commandNum == 0) {
-			g2.drawString(">", x-gp.tileSize, y);
+		// MENU BUTTONS
+		boolean hasSave = gp.saveLoad.hasSaveFile();
+		String[] labels = {
+			"NEW GAME",
+			hasSave ? "LOAD GAME" : "LOAD GAME (NO SAVE)",
+			"QUIT"
+		};
+		int btnW = gp.tileSize * 7;
+		int btnH = 48;
+		int btnX = gp.screenWidth / 2 - btnW / 2;
+		int startY = gp.tileSize * 6 + 18;
+		int gap = 58;
+		
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 36F));
+		for(int i = 0; i < labels.length; i++) {
+			int by = startY + i * gap;
+			titleButtons[i] = new Rectangle(btnX, by, btnW, btnH);
+			boolean selected = (commandNum == i);
+			
+			g2.setColor(selected ? new Color(45, 70, 120, 230) : new Color(20, 24, 40, 200));
+			g2.fillRoundRect(btnX, by, btnW, btnH, 16, 16);
+			g2.setColor(selected ? new Color(255, 215, 100) : new Color(110, 120, 150));
+			g2.setStroke(new BasicStroke(selected ? 3 : 2));
+			g2.drawRoundRect(btnX, by, btnW, btnH, 16, 16);
+			
+			if(i == 1 && !hasSave) {
+				g2.setColor(selected ? new Color(200, 200, 210) : Color.gray);
+			} else {
+				g2.setColor(selected ? new Color(255, 235, 150) : Color.white);
+			}
+			int tx = getXforCenterText(labels[i]);
+			int ty = by + 35;
+			g2.drawString(labels[i], tx, ty);
+			if(selected) {
+				g2.drawString(">", btnX + 20, ty);
+			}
 		}
 		
-		text = "LOAD GAME";
-		x = getXforCenterText(text);
-		y += gp.tileSize;
-		g2.setColor(Color.gray);
-		g2.drawString(text, x, y);
-		if(commandNum == 1) {
-			g2.setColor(Color.white);
-			g2.drawString(">", x-gp.tileSize, y);
+		// NOTICE MESSAGE
+		if(titleNoticeCounter > 0) {
+			titleNoticeCounter--;
+			g2.setFont(maruMonica.deriveFont(Font.BOLD, 24F));
+			g2.setColor(new Color(255, 130, 130));
+			int nx = getXforCenterText(titleNotice);
+			g2.drawString(titleNotice, nx, startY + labels.length * gap + 18);
 		}
 		
-		text = "QUIT";
-		x = getXforCenterText(text);
-		y += gp.tileSize;
-		g2.setColor(Color.white);
-		g2.drawString(text, x, y);
-		if(commandNum == 2) {
-			g2.drawString(">", x-gp.tileSize, y);
-		}
+		// CONTROL HINT
+		g2.setFont(maruMonica.deriveFont(Font.PLAIN, 22F));
+		g2.setColor(new Color(195, 205, 225));
+		String footer = "W/S or Arrow Keys: Move   |   Enter / Click: Select";
+		g2.drawString(footer, getXforCenterText(footer), gp.screenHeight - 20);
 	}
 	public void drawPauseScreen() {
 		
-		g2.setFont(g2.getFont().deriveFont(Font.PLAIN,80F));
-		String text = "";
-		int x = getXforCenterText(text);		
-		int y = gp.screenHeight/2;
+		// DARK OVERLAY
+		g2.setColor(new Color(0, 0, 0, 165));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
 		
-		g2.drawString(text, x, y);
-				
+		// PAUSE PANEL
+		int panelW = gp.tileSize * 9;
+		int panelH = gp.tileSize * 8 + 16;
+		int panelX = gp.screenWidth / 2 - panelW / 2;
+		int panelY = gp.tileSize * 1 + 24;
+		drawSubWindow(panelX, panelY, panelW, panelH);
+		
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 56F));
+		String title = "PAUSED";
+		g2.setColor(new Color(255, 225, 130));
+		g2.drawString(title, getXforCenterText(title), panelY + 62);
+		
+		String[] items = {
+			"RESUME",
+			"SAVE GAME",
+			"INF ENERGY: " + (gp.player.unlimitedEnergy ? "ON" : "OFF"),
+			"QUIT TO TITLE"
+		};
+		int btnW = panelW - 72;
+		int btnH = 44;
+		int btnX = panelX + 36;
+		int startY = panelY + 86;
+		int gap = 54;
+		
+		g2.setFont(maruMonica.deriveFont(Font.BOLD, 32F));
+		for(int i = 0; i < items.length; i++) {
+			int by = startY + i * gap;
+			pauseButtons[i] = new Rectangle(btnX, by, btnW, btnH);
+			boolean selected = (pauseCommandNum == i);
+			
+			g2.setColor(selected ? new Color(45, 75, 125, 235) : new Color(25, 28, 42, 210));
+			g2.fillRoundRect(btnX, by, btnW, btnH, 14, 14);
+			g2.setColor(selected ? new Color(255, 215, 100) : new Color(115, 125, 150));
+			g2.setStroke(new BasicStroke(selected ? 3 : 2));
+			g2.drawRoundRect(btnX, by, btnW, btnH, 14, 14);
+			
+			if(i == 2 && gp.player.unlimitedEnergy) {
+				g2.setColor(new Color(120, 245, 255));
+			} else {
+				g2.setColor(selected ? new Color(255, 235, 150) : Color.white);
+			}
+			int tx = getXforCenterText(items[i]);
+			int ty = by + 32;
+			g2.drawString(items[i], tx, ty);
+			if(selected) {
+				g2.drawString(">", btnX + 18, ty);
+			}
+		}
+		
+		if(pauseNoticeCounter > 0) {
+			pauseNoticeCounter--;
+			g2.setFont(maruMonica.deriveFont(Font.BOLD, 24F));
+			g2.setColor(new Color(120, 255, 150));
+			g2.drawString(pauseNotice, getXforCenterText(pauseNotice), panelY + panelH - 64);
+		}
+		
+		// CONTROLS LEGEND
+		g2.setFont(maruMonica.deriveFont(Font.PLAIN, 20F));
+		g2.setColor(new Color(200, 210, 225));
+		String ctrl1 = "Move: WASD / Arrows   Jump: Space   Attack: Q   Skill: F";
+		String ctrl2 = "Dash: Shift   Bag: C   Quick Save: F5   Inf Energy: U";
+		g2.drawString(ctrl1, getXforCenterText(ctrl1), panelY + panelH - 36);
+		g2.drawString(ctrl2, getXforCenterText(ctrl2), panelY + panelH - 14);
 	}
 	public void drawDiologueScreen() {
 		// หน้าต่างพูดคุย
@@ -292,9 +486,9 @@ public class UI {
 		final int lineHeight = 35;
 		
 		// NAMES
-		g2.drawString("Lavel", textX, textY);textY += lineHeight;
+		g2.drawString("Level", textX, textY);textY += lineHeight;
 		g2.drawString("Life", textX, textY);textY += lineHeight;
-		g2.drawString("Mana", textX, textY);textY += lineHeight;
+		g2.drawString("Energy", textX, textY);textY += lineHeight;
 		g2.drawString("Strength", textX, textY);textY += lineHeight;
 		g2.drawString("Dexterity", textX, textY);textY += lineHeight;
 		g2.drawString("Attack", textX, textY);textY += lineHeight;
@@ -321,7 +515,7 @@ public class UI {
 		g2.drawString(value, textX, textY);
 		textY += lineHeight;
 		
-		value = String.valueOf(gp.player.mana + "/" + gp.player.maxMana);
+		value = gp.player.unlimitedEnergy ? "INF" : String.valueOf(gp.player.mana + "/" + gp.player.maxMana);
 		textX = getXforAlignToRightText(value,tailX);
 		g2.drawString(value, textX, textY);
 		textY += lineHeight;
@@ -480,6 +674,7 @@ public class UI {
 		text = "Retry";
 		x = getXforCenterText(text);
 		y += gp.tileSize*5;
+		gameOverButtons[0] = new Rectangle(x - 60, y - 42, 220, 50);
 		g2.drawString(text, x, y);
 		if(commandNum == 0) {
 			g2.drawString(">", x-40, y);
@@ -489,6 +684,7 @@ public class UI {
 		text = "Quit";
 		x = getXforCenterText(text);
 		y += 55;
+		gameOverButtons[1] = new Rectangle(x - 60, y - 42, 220, 50);
 		g2.drawString(text, x, y);
 		if(commandNum == 1) {
 			g2.drawString(">", x-40, y);

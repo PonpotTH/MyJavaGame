@@ -5,6 +5,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -51,6 +53,7 @@ public class GamePanel extends JPanel implements Runnable{
 	Sound se = new Sound();
 	public EventHandler eHandler = new EventHandler(this);
 	public CutsceneManager csManager = new CutsceneManager(this);
+	public SaveLoad saveLoad = new SaveLoad(this);
 	Thread gameThread;
 	
 	// ENTITY AND OBJECT
@@ -86,6 +89,19 @@ public class GamePanel extends JPanel implements Runnable{
 		this.setBackground(Color.black);
 		this.addKeyListener(keyH);
 		this.setFocusable(true);
+		MouseAdapter mouseAdapter = new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				requestFocusInWindow();
+				ui.handleMouseClick(e.getX(), e.getY());
+			}
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				ui.handleMouseMove(e.getX(), e.getY());
+			}
+		};
+		this.addMouseListener(mouseAdapter);
+		this.addMouseMotionListener(mouseAdapter);
 	}
 	public void setupGame() {
 		
