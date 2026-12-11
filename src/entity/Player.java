@@ -27,15 +27,6 @@ public class Player extends Entity{
 	public final int screenY;
 	public int autoATK = 1;
 	public boolean unlimitedEnergy = true;
-	public int currentForm = 0; // 0=Human, 1=Werewolf, 2=Bird, 3=Flame Saiyan
-	private int auraTick = 0;
-	private int transformFlashCounter = 0;
-	BufferedImage[] wolfRight = new BufferedImage[2];
-	BufferedImage[] wolfLeft = new BufferedImage[2];
-	BufferedImage[] birdRight = new BufferedImage[2];
-	BufferedImage[] birdLeft = new BufferedImage[2];
-	BufferedImage[] saiyanRight = new BufferedImage[2];
-	BufferedImage[] saiyanLeft = new BufferedImage[2];
 	public ArrayList<Entity> inventory = new ArrayList<>();
 	public final int maxInventorySize = 20;
 	
@@ -63,76 +54,6 @@ public class Player extends Entity{
 		setupRunImage();
 		setupdashImage();
 		setupAttackImage();
-		setupFormImages();
-	}
-	public void setupFormImages() {
-		int size = gp.tileSize * 2;
-		wolfRight[0] = setupImage("/player/form_werewolf_right_1", size, size);
-		wolfRight[1] = setupImage("/player/form_werewolf_right_2", size, size);
-		wolfLeft[0] = setupImage("/player/form_werewolf_left_1", size, size);
-		wolfLeft[1] = setupImage("/player/form_werewolf_left_2", size, size);
-
-		birdRight[0] = setupImage("/player/form_bird_right_1", size, size);
-		birdRight[1] = setupImage("/player/form_bird_right_2", size, size);
-		birdLeft[0] = setupImage("/player/form_bird_left_1", size, size);
-		birdLeft[1] = setupImage("/player/form_bird_left_2", size, size);
-
-		saiyanRight[0] = setupImage("/player/form_saiyan_right_1", size, size);
-		saiyanRight[1] = setupImage("/player/form_saiyan_right_2", size, size);
-		saiyanLeft[0] = setupImage("/player/form_saiyan_left_1", size, size);
-		saiyanLeft[1] = setupImage("/player/form_saiyan_left_2", size, size);
-	}
-	public void transformTo(int form) {
-		currentForm = form;
-		transformFlashCounter = 18;
-		gp.playSE(1);
-		applyFormStats();
-		switch(form) {
-		case 1: gp.ui.addMessage("Transform: Werewolf Form! (ATK x2)"); break;
-		case 2: gp.ui.addMessage("Transform: Bird Form! (Press Space to Fly)"); break;
-		case 3: gp.ui.addMessage("Transform: Flame Saiyan! (ATK x3 + Fire Aura)"); break;
-		default: gp.ui.addMessage("Transform: Human Form"); break;
-		}
-	}
-	public void applyFormStats() {
-		int baseAtk = getAttack();
-		defense = getDefense();
-		switch(currentForm) {
-		case 1: // WEREWOLF
-			defaultSpeed = 24;
-			gravity = 10;
-			jump_AmountDefault = 3;
-			attack = baseAtk * 2;
-			break;
-		case 2: // BIRD (FLYING)
-			defaultSpeed = 26;
-			gravity = 5;
-			jump_AmountDefault = 99;
-			attack = (int)(baseAtk * 1.2);
-			break;
-		case 3: // FLAME SAIYAN
-			defaultSpeed = 28;
-			gravity = 8;
-			jump_AmountDefault = 4;
-			attack = baseAtk * 3;
-			break;
-		default: // HUMAN
-			defaultSpeed = 20;
-			gravity = 10;
-			jump_AmountDefault = 2;
-			attack = baseAtk;
-			break;
-		}
-		speed = defaultSpeed;
-		jump_Amount = jump_AmountDefault;
-	}
-	public String getFormName() {
-		switch(currentForm) {
-		case 1: return "WEREWOLF";
-		case 2: return "BIRD (FLY)";
-		case 3: return "FLAME SAIYAN";
-		default: return "HUMAN";
-		}
 	}
 	public void setDefaultValues() {
 		
@@ -699,10 +620,7 @@ public class Player extends Entity{
 				changeAlpha(g2,0.4f);
 			}
 			if(drawing == true) {
-				auraTick++;
-				drawFormAura(g2);
 				g2.drawImage(image,screenX,screenY,null);
-				drawFormForegroundAura(g2);
 			}
 			
 			changeAlpha(g2,1f);
@@ -882,68 +800,7 @@ public class Player extends Entity{
 		dashLeft[6] = setupImage("/player/dash 7 left",gp.tileSize*2,gp.tileSize*2);
 		
 	}
-	public void drawFormAura(Graphics2D g2) {
-		int cx = screenX + gp.tileSize;
-		int cy = screenY + gp.tileSize + 6;
-		int pulse = (int)(Math.sin(auraTick * 0.22) * 7);
-
-		if(transformFlashCounter > 0) {
-			transformFlashCounter--;
-			int r = (20 - transformFlashCounter) * 5;
-			g2.setColor(new Color(255, 240, 150, Math.min(200, transformFlashCounter * 11)));
-			g2.fillOval(cx - r, cy - r, r * 2, r * 2);
-		}
-
-		if(currentForm == 1) { // WEREWOLF CRIMSON AURA
-			g2.setColor(new Color(200, 30, 50, 70));
-			g2.fillOval(cx - 42 - pulse/2, cy - 42 - pulse/2, 84 + pulse, 84 + pulse);
-		} else if(currentForm == 2) { // BIRD WIND AURA
-			g2.setColor(new Color(90, 200, 255, 65));
-			g2.fillOval(cx - 46 - pulse/2, cy - 36 - pulse/2, 92 + pulse, 72 + pulse);
-		} else if(currentForm == 3) { // FLAME SAIYAN BLAZING FIRE AURA
-			// Outer orange-red flame glow
-			g2.setColor(new Color(255, 90, 0, 85));
-			g2.fillOval(cx - 50 - pulse/2, cy - 56 - pulse, 100 + pulse, 108 + pulse);
-			// Mid golden flame aura
-			g2.setColor(new Color(255, 195, 20, 115));
-			g2.fillOval(cx - 38 - pulse/3, cy - 46 - pulse/2, 76 + pulse/2, 92 + pulse/2);
-			// Flickering flame tongues rising around body
-			for(int i = 0; i < 8; i++) {
-				double angle = (auraTick * 0.14) + i * (Math.PI / 4.0);
-				int fx = cx + (int)(Math.cos(angle) * (34 + (i % 2) * 8));
-				int rise = (auraTick * 3 + i * 13) % 52;
-				int fy = (screenY + gp.tileSize * 2 - 8) - rise;
-				int fSize = Math.max(6, 16 - rise / 4);
-				g2.setColor(i % 2 == 0 ? new Color(255, 235, 80, 190) : new Color(255, 120, 20, 175));
-				g2.fillOval(fx - fSize/2, fy - fSize/2, fSize, fSize + 5);
-			}
-		}
-	}
-	public void drawFormForegroundAura(Graphics2D g2) {
-		if(currentForm == 3) {
-			int cx = screenX + gp.tileSize;
-			// Rising bright golden sparks in front of character
-			for(int i = 0; i < 5; i++) {
-				int sx = cx + (int)(Math.sin(auraTick * 0.18 + i * 1.7) * 34);
-				int rise = (auraTick * 4 + i * 19) % 70;
-				int sy = (screenY + gp.tileSize * 2 - 4) - rise;
-				g2.setColor(new Color(255, 250, 170, Math.max(40, 220 - rise * 3)));
-				g2.fillOval(sx, sy, 5, 7);
-			}
-		}
-	}
 	public BufferedImage changeImage(BufferedImage image,Graphics2D g2) {
-		if(currentForm != 0) {
-			int frame = ((auraTick / 10) % 2);
-			boolean left = "left".equals(direction);
-			if(currentForm == 1) {
-				return left ? wolfLeft[frame] : wolfRight[frame];
-			} else if(currentForm == 2) {
-				return left ? birdLeft[frame] : birdRight[frame];
-			} else if(currentForm == 3) {
-				return left ? saiyanLeft[frame] : saiyanRight[frame];
-			}
-		}
 											
 		switch(direction) {
 		case "left":
